@@ -51,6 +51,9 @@ GLWidget::~GLWidget()
     // Задание 8
     if (program_flat) glDeleteProgram(program_flat);
     if (program_wireframe) glDeleteProgram(program_wireframe);
+    if (vbo_task8) glDeleteBuffers(1, &vbo_task8);
+    if (vao_task8) glDeleteVertexArrays(1, &vao_task8);
+    if (color_vbo_task8) glDeleteBuffers(1, &color_vbo_task8);
 
     if (program) glDeleteProgram(program);
     doneCurrent();
@@ -523,7 +526,51 @@ void GLWidget::initializeGL()
 
     glBindVertexArray(0);
 
-    // Черный фон для лучшей видимости
+    // В GLWidget::initializeGL() после создания данных для задания 7 добавьте:
+
+    // ==================== ЗАДАНИЕ 8: ПЕРЕДНИЕ И ЗАДНИЕ ГРАНИ ====================
+    // Берем фигуру из задания 7 и делаем некоторые грани задними
+    std::vector<float> task8_vertices = task7_triangles_vertices;
+    std::vector<float> task8_colors = task7_triangles_colors;
+
+    // Делаем некоторые треугольники задними (меняем порядок вершин на противоположный)
+    // Например, делаем каждый второй треугольник задним
+    for (size_t i = 0; i < task8_vertices.size(); i += 9) {
+        if (i % 18 == 0) { // Каждый второй треугольник (0, 2, 4, 6)
+            // Меняем порядок вершин: 0-1-2 становится 0-2-1
+            std::swap(task8_vertices[i + 3], task8_vertices[i + 6]);
+            std::swap(task8_vertices[i + 4], task8_vertices[i + 7]);
+            std::swap(task8_vertices[i + 5], task8_vertices[i + 8]);
+
+            // Также меняем цвета соответствующих вершин
+            std::swap(task8_colors[i + 3], task8_colors[i + 6]);
+            std::swap(task8_colors[i + 4], task8_colors[i + 7]);
+            std::swap(task8_colors[i + 5], task8_colors[i + 8]);
+        }
+    }
+
+    // Создаем VAO и VBO для задания 8
+    glGenVertexArrays(1, &vao_task8);
+    glGenBuffers(1, &vbo_task8);
+    glGenBuffers(1, &color_vbo_task8);
+
+    glBindVertexArray(vao_task8);
+
+    // Вершины
+    glBindBuffer(GL_ARRAY_BUFFER, vbo_task8);
+    glBufferData(GL_ARRAY_BUFFER, task8_vertices.size() * sizeof(float), task8_vertices.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+
+    // Цвета
+    glBindBuffer(GL_ARRAY_BUFFER, color_vbo_task8);
+    glBufferData(GL_ARRAY_BUFFER, task8_colors.size() * sizeof(float), task8_colors.data(), GL_STATIC_DRAW);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+
+    glBindVertexArray(0);
+
+    // Черный фон
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 }
 
@@ -798,12 +845,14 @@ void GLWidget::drawTask6()
 void GLWidget::drawTask7()
 {
     if (useFlatShading) {
+        // Плоское тонирование
         glUseProgram(program_flat);
         glBindVertexArray(vao_task7);
         glDrawArrays(GL_TRIANGLES, 0, 24);
         glBindVertexArray(0);
         glUseProgram(0);
-    } else {
+    }
+    else {
         // Плавное тонирование
         glUseProgram(program);
         glBindVertexArray(vao_task7);
@@ -833,7 +882,7 @@ void GLWidget::drawTask8()
 // Режим 8a: Только вершины
 void GLWidget::drawTask8_VerticesOnly()
 {
-    glBindVertexArray(vao_task7);
+    glBindVertexArray(vao_task8);
     glUseProgram(program);
 
     // Рисуем только вершины
@@ -859,7 +908,7 @@ void GLWidget::drawTask8_FrontFilledBackLines()
     glCullFace(GL_BACK); // Отсекаем обратные грани
 
     // 1. Рисуем лицевые грани (закрашенные)
-    glBindVertexArray(vao_task7);
+    glBindVertexArray(vao_task8);
     glUseProgram(program);
     glPolygonMode(GL_FRONT, GL_FILL);
     glDrawArrays(GL_TRIANGLES, 0, 24);
@@ -884,7 +933,7 @@ void GLWidget::drawTask8_FrontFilledBackLines()
 // Режим 8c: Каркасное изображение
 void GLWidget::drawTask8_Wireframe()
 {
-    glBindVertexArray(vao_task7);
+    glBindVertexArray(vao_task8);
     glUseProgram(program_wireframe);
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);

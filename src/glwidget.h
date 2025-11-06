@@ -62,6 +62,9 @@ private:
     int faceDisplayMode = 0; // 0 = вершины, 1 = лицевые грани закрашены/обратные - линии, 2 = каркас
     GLuint program_wireframe = 0;  // Шейдер для каркасного режима
     GLint projLoc_wireframe = -1;
+    GLuint vao_task8 = 0;
+    GLuint vbo_task8 = 0;
+    GLuint color_vbo_task8 = 0;
 
     // Переменные для управления
     int currentTask = 1;
